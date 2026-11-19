@@ -6,6 +6,7 @@
 #include <include/base/DeviceProc.hpp>
 #include <include/logging/Logging.hpp>
 #include <include/tensor/TensorBase.hpp>
+#include <include/memory/MemoryPool.hpp>
 #include <include/tensor/TensorArithmetic.hpp>
 
 
@@ -845,8 +846,8 @@ inline void Tensor::zerosV(const IntArray &shape, const IntArray &strides,
                 "Tensor.hpp", "Tensor::zerosV()");
 }
 
-void Tensor::zerosB(const IntArray &shape, const ndpp_memory::ScalarType stype, 
-                    const ndpp_memory::DeviceType dtype, const bool requires_grad)
+inline void Tensor::zerosB(const IntArray &shape, const ndpp_memory::ScalarType stype, 
+                           const ndpp_memory::DeviceType dtype, const bool requires_grad)
 {
     IntArray strides;
     ndpp_data_arch::calcStrides(shape, stype, strides, ndpp_memory::DeviceType::Host,

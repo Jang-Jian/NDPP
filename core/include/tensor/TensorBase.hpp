@@ -1,5 +1,4 @@
-#ifndef __TensorBase_hpp__
-#define __TensorBase_hpp__
+#pragma once
 
 #include <iostream>
 
@@ -147,5 +146,3 @@ inline ndpp_memory::DeviceStatus TensorDevice::DeviceSt() const
 }; // namespace ndpp::ndpp_tensor_base
 
 }; // namespace ndpp
-
-#endif

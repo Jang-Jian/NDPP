@@ -1,5 +1,7 @@
 #pragma once
 
+#include <include/base/ScalarType.hpp>
+
 
 namespace ndpp
 {
@@ -12,5 +14,6 @@ using Integer = int64_t;
 // Integer: 32-bit integer.
 using Integer = int32_t;
 #endif
+constexpr auto IntegerScalar_t = ndpp_memory::CppTypeToScalarType<Integer>::value; 
 
 }; // namespace ndpp
