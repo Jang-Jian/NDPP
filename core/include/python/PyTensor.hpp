@@ -110,15 +110,13 @@ public:
 
     // Copy data from PyTensor.
     void pyfromtensor(const PyTensor &src,
-                      const ndpp_memory::DeviceType dst_dtype,
                       const ndpp_memory::DeviceStatus copy_status);
 
     // Copy data from boost::python::numpy::ndarray.
     // P.S src_dtype is used for src's DeviceType, dst_dtype is used for destination (PyTensor) and with DeviceStatus::Allocation only.
     void pyfromnumpy(const numpy::ndarray &src,
-                     const ndpp_memory::DeviceType src_dtype,
-                     const ndpp_memory::DeviceType dst_dtype,
-                     const ndpp_memory::DeviceStatus copy_status);
+                     const ndpp_memory::DeviceStatus copy_status,
+                     const ndpp_memory::Device &src_device = ndpp_memory::Device());
 };
 
 inline PyTensor::PyTensor(Tensor &&src) : Tensor(std::move(src))
@@ -361,7 +359,7 @@ inline PyTensor PyTensor::pygrad() const
     void *_grad_ptr = grad();
     if (_grad_ptr)
     {
-        _dst.refer(_grad_ptr, nullptr, sizes(), strides(), scalar(), device());
+        _dst.refer(_grad_ptr, nullptr, sizes(), strides(), scalar(), device(), getDeviceID());
     }
     return PyTensor(std::move(_dst));
 }

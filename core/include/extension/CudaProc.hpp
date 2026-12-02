@@ -71,6 +71,12 @@ inline bool cudaErrorChecker(const cudaError_t status, const string &file_name, 
 }
 
 
+inline void cudaSynchronizeDevice(const string &file_name, const string &method_name)
+{
+    cudaErrorChecker(cudaDeviceSynchronize(), file_name, method_name);
+}
+
+
 // Get number of cuda devices.
 inline int cudaGetDevices(const string &file_name, const string &method_name)
 {

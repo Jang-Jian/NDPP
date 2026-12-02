@@ -10,6 +10,9 @@ namespace ndpp_memory
 // DeviceType: Device(Memory) type.   
 enum class DeviceType;
 
+// Device: Device configuration.
+class Device;
+
 
 constexpr const char* _HostStr         = "host";
 #ifdef CUDA
@@ -38,6 +41,47 @@ enum class DeviceType
     // CudaZeroCpy: Cuda zero-copy memory allocation.
     CudaZeroCpy = 4
 #endif
+};
+
+
+class Device
+{
+public:
+    inline Device(const DeviceType device_t = DeviceType::Host, 
+                  const int32_t id = -1) noexcept : 
+                  _device_t(device_t), _id(static_cast<int16_t>(id)) 
+    {
+        switch (this->_device_t)
+        {
+            case DeviceType::Host:
+                if (this->_id != -1) { this->_id = -1; }
+                break;
+        #ifdef CUDA
+            case DeviceType::CudaDevice:
+            case DeviceType::CudaPinned:
+            case DeviceType::CudaUnified:
+            case DeviceType::CudaZeroCpy:
+                if (this->_id < 0) { this->_id = 0; }
+                break;
+        #endif
+        }
+    }
+
+    // Get the DeviceType.
+    inline DeviceType dtype() const
+    {
+        return this->_device_t;
+    }
+
+    // Get the device id which saved in.
+    inline int32_t index() const
+    {
+        return static_cast<int32_t>(this->_id);
+    }
+
+private:
+    DeviceType _device_t;
+    int16_t _id;
 };
 
 

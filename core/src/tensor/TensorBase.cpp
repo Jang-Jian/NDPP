@@ -40,7 +40,7 @@ TensorDevice::TensorDevice()
 TensorDevice::TensorDevice(TensorDevice &&src)
 {
     DeviceMigrate((void**)&src._data, (void**)&src._grad, (Integer**)&src._shape, (Integer**)&src._strides, 
-                  src._dim, src._stype, src._data_dtype, src._info_dtype, src._dstatus, src._requires_grad,
+                  src._dim, src._stype, src._data_dtype, src._info_dtype, src._dstatus, src._id, src._requires_grad,
                   "TensorBase.cpp", "TensorDevice::TensorDevice(TensorDevice&&");
 }
 
@@ -55,11 +55,11 @@ TensorDevice::TensorDevice(const TensorDevice &src)
     {
     case ndpp_memory::DeviceStatus::Allocation:
         DeviceCopy(src._data, src._grad, src._stype, src._data_dtype, src._data_dtype, 
-                   src.DeviceShape(), src.DeviceStrides(), 
+                   src.DeviceShape(), src.DeviceStrides(), src._id, 
                    "TensorDevice.cpp", "TensorDevice::TensorDevice(const TensorDevice&)");
         break;
     case ndpp_memory::DeviceStatus::Reference:
-        DeviceRefer(src._data, src._grad, src.DeviceShape(), src.DeviceStrides(), src._stype, src._data_dtype,
+        DeviceRefer(src._data, src._grad, src.DeviceShape(), src.DeviceStrides(), src._stype, src._data_dtype, src._id,
                     "TensorDevice.cpp", "TensorDevice::TensorDevice(const TensorDevice&)");
         break;
     }
@@ -71,7 +71,8 @@ TensorDevice::~TensorDevice()
 }
 
 void TensorDevice::DeviceAlloc(const IntArray &shape, const IntArray &strides,
-                               const ndpp_memory::ScalarType stype, const ndpp_memory::DeviceType dtype, const bool requires_grad,
+                               const ndpp_memory::ScalarType stype, const ndpp_memory::DeviceType &dtype, 
+                               const int16_t id, const bool requires_grad,
                                const string &file_name, const string &method_name)
 {
     DeviceDeAlloc(file_name, method_name);
@@ -92,6 +93,18 @@ void TensorDevice::DeviceAlloc(const IntArray &shape, const IntArray &strides,
     
     // Assign '_data_type'(ndpp::ndpp_memory::DeviceType).
     this->_data_dtype = dtype;
+    this->_id = id;
+
+#ifdef CUDA
+    if (dtype == ndpp_memory::DeviceType::CudaDevice  ||
+        dtype == ndpp_memory::DeviceType::CudaPinned  ||
+        dtype == ndpp_memory::DeviceType::CudaUnified ||
+        dtype == ndpp_memory::DeviceType::CudaZeroCpy)
+    {
+        //cout << "TensorDevice::DeviceAlloc() index: " << id << endl;
+        ndpp::ndpp_memory::ndpp_cuda::cudaExecDevice(static_cast<int>(id), file_name, method_name);
+    }
+#endif
     
     // Assign '_info_dtype'(ndpp::ndpp_memory::DeviceType), and alloacate '_dim' '_shape' & '_strides'.
     if (_act_size > 0)
@@ -104,9 +117,9 @@ void TensorDevice::DeviceAlloc(const IntArray &shape, const IntArray &strides,
         // this->_strides = ndpp_memory::mixMemoryAlloc<Integer>(this->_dim, this->_info_dtype, 
         //                                                       file_name, method_name);
 
-        this->_shape = static_cast<Integer*>(ndpp_memory::mixScalarAllocPooled(this->_dim, IntegerScalar_t, this->_info_dtype, 
+        this->_shape = static_cast<Integer*>(ndpp_memory::mixScalarAllocPooled(this->_dim, IntegerScalar_t, this->_info_dtype, this->_id, 
                                                                                file_name, method_name));
-        this->_strides = static_cast<Integer*>(ndpp_memory::mixScalarAllocPooled(this->_dim, IntegerScalar_t, this->_info_dtype, 
+        this->_strides = static_cast<Integer*>(ndpp_memory::mixScalarAllocPooled(this->_dim, IntegerScalar_t, this->_info_dtype, this->_id,  
                                                                                  file_name, method_name));
 
         ndpp_memory::mixMemoryCopy(shape.data(), shape.device(),
@@ -128,7 +141,7 @@ void TensorDevice::DeviceAlloc(const IntArray &shape, const IntArray &strides,
     this->_dstatus = ndpp_memory::DeviceStatus::Allocation;
     // this->_data = ndpp_memory::mixScalarAlloc(_act_size, this->_stype, this->_data_dtype, 
     //                                           file_name, method_name);
-    this->_data = ndpp_memory::mixScalarAllocPooled(_act_size, this->_stype, this->_data_dtype, 
+    this->_data = ndpp_memory::mixScalarAllocPooled(_act_size, this->_stype, this->_data_dtype, this->_id, 
                                                     file_name, method_name);
 
     if (requires_grad)
@@ -136,7 +149,7 @@ void TensorDevice::DeviceAlloc(const IntArray &shape, const IntArray &strides,
         this->_requires_grad = true;
         // this->_grad = ndpp_memory::mixScalarAlloc(_act_size, this->_stype, this->_data_dtype, 
         //                                           file_name, method_name);
-        this->_grad = ndpp_memory::mixScalarAllocPooled(_act_size, this->_stype, this->_data_dtype, 
+        this->_grad = ndpp_memory::mixScalarAllocPooled(_act_size, this->_stype, this->_data_dtype, this->_id, 
                                                         file_name, method_name);
     }
 
@@ -166,6 +179,7 @@ void TensorDevice::DeviceReset()
     this->_shape = nullptr;
     this->_strides = nullptr;
     this->_dim = 0;
+    this->_id = -1;
     this->_requires_grad = false;
 
     this->_stype = ndpp_memory::ScalarType::UInt8;
@@ -200,20 +214,24 @@ void TensorDevice::DeviceDeAlloc(const string &file_name, const string &method_n
         
         // Handled via memory pool.
         ndpp_memory::mixScalarRecyclePooled(this->_data, _act_size, 
-                                            this->_stype, this->_data_dtype, file_name, method_name);
+                                            this->_stype, this->_data_dtype, this->_id, 
+                                            file_name, method_name);
         ndpp_memory::mixScalarRecyclePooled(this->_grad, _act_size, 
-                                            this->_stype, this->_data_dtype, file_name, method_name);
+                                            this->_stype, this->_data_dtype, this->_id, 
+                                            file_name, method_name);
         ndpp_memory::mixScalarRecyclePooled(this->_shape, this->_dim, 
-                                            IntegerScalar_t, this->_info_dtype, file_name, method_name);
+                                            IntegerScalar_t, this->_info_dtype, this->_id, 
+                                            file_name, method_name);
         ndpp_memory::mixScalarRecyclePooled(this->_strides, this->_dim, 
-                                            IntegerScalar_t, this->_info_dtype, file_name, method_name);
+                                            IntegerScalar_t, this->_info_dtype, this->_id, 
+                                            file_name, method_name);
     }
     
     DeviceReset();
 }
 
 void TensorDevice::DeviceRefer(void *data, void *grad, const IntArray &shape, const IntArray &strides, 
-                               const ndpp_memory::ScalarType stype, const ndpp_memory::DeviceType dtype,
+                               const ndpp_memory::ScalarType stype, const ndpp_memory::DeviceType dtype, const int16_t id,
                                const string &file_name, const string &method_name)
 {
     if (this->_data && this->_data == data && 
@@ -276,6 +294,7 @@ void TensorDevice::DeviceRefer(void *data, void *grad, const IntArray &shape, co
         this->_data = data;
         this->_grad = grad; 
         this->_stype = stype; 
+        this->_id = id;
         this->_data_dtype = dtype;
         this->_dstatus = ndpp_memory::DeviceStatus::Reference;
         this->_info_dtype = _expect_dtype;
@@ -306,7 +325,7 @@ void TensorDevice::DeviceRefer(void *data, void *grad, const IntArray &shape, co
 
 void TensorDevice::DeviceMigrate(void **data, void **grad, Integer **shape, Integer **strides, size_t &dim,
                                  ndpp_memory::ScalarType &stype, ndpp_memory::DeviceType &data_dtype, ndpp_memory::DeviceType &info_dtype, 
-                                 ndpp_memory::DeviceStatus &dstatus, bool &requires_grad, const string &file_name, const string &method_name)
+                                 ndpp_memory::DeviceStatus &dstatus, int16_t &id, bool &requires_grad, const string &file_name, const string &method_name)
 {
     if (this->_data && data[0] && this->_data == data[0])
     {
@@ -343,6 +362,7 @@ void TensorDevice::DeviceMigrate(void **data, void **grad, Integer **shape, Inte
     this->_data = data[0];
     this->_grad = grad[0];
     this->_dim = dim;
+    this->_id = id;
     this->_stype = stype;
     this->_data_dtype = data_dtype;
     this->_info_dtype = info_dtype;
@@ -355,6 +375,7 @@ void TensorDevice::DeviceMigrate(void **data, void **grad, Integer **shape, Inte
     data[0] = nullptr;
     grad[0] = nullptr;
     dim = 0;
+    id = -1;
     requires_grad = false;
     stype = ndpp_memory::ScalarType::UInt8;
     data_dtype = ndpp_memory::DeviceType::Host;
@@ -365,7 +386,7 @@ void TensorDevice::DeviceMigrate(void **data, void **grad, Integer **shape, Inte
 void TensorDevice::DeviceCopy(const void *data, const void *grad, const ndpp_memory::ScalarType src_stype, 
                               const ndpp_memory::DeviceType src_dtype, 
                               const ndpp_memory::DeviceType dst_dtype, 
-                              const IntArray &shape, const IntArray &strides, 
+                              const IntArray &shape, const IntArray &strides, const int16_t id,
                               const string &file_name, const string &method_name)
 {
     if (this->_data && this->_data == data && 
@@ -412,6 +433,7 @@ void TensorDevice::DeviceCopy(const void *data, const void *grad, const ndpp_mem
 
     if (shape_dim == strides_dim)
     {
+        this->_id = id;
         this->_dim = shape_dim;
         this->_stype = src_stype; 
         this->_data_dtype = dst_dtype;
@@ -429,18 +451,31 @@ void TensorDevice::DeviceCopy(const void *data, const void *grad, const ndpp_mem
         // this->_strides = ndpp_memory::mixMemoryAlloc<Integer>(this->_dim, this->_info_dtype, 
         //                                                       file_name, method_name);
 
-        this->_shape = static_cast<Integer*>(ndpp_memory::mixScalarAllocPooled(this->_dim, IntegerScalar_t, this->_info_dtype, 
+        this->_shape = static_cast<Integer*>(ndpp_memory::mixScalarAllocPooled(this->_dim, IntegerScalar_t, this->_info_dtype, this->_id,
                                                                                file_name, method_name));
-        this->_strides = static_cast<Integer*>(ndpp_memory::mixScalarAllocPooled(this->_dim, IntegerScalar_t, this->_info_dtype, 
+        this->_strides = static_cast<Integer*>(ndpp_memory::mixScalarAllocPooled(this->_dim, IntegerScalar_t, this->_info_dtype, this->_id,
                                                                                  file_name, method_name));
-        this->_data = ndpp_memory::mixScalarAllocPooled(_act_size, this->_stype, this->_data_dtype,
+        this->_data = ndpp_memory::mixScalarAllocPooled(_act_size, this->_stype, this->_data_dtype, this->_id,
                                                         file_name, method_name);
+
+
+    #ifdef CUDA
+        if (this->_data_dtype == ndpp_memory::DeviceType::CudaDevice  ||
+            this->_data_dtype == ndpp_memory::DeviceType::CudaPinned  ||
+            this->_data_dtype == ndpp_memory::DeviceType::CudaUnified ||
+            this->_data_dtype == ndpp_memory::DeviceType::CudaZeroCpy)
+        {
+            //cout << "TensorDevice::DeviceCopy() index: " << this->_id << endl;
+            ndpp::ndpp_memory::ndpp_cuda::cudaExecDevice(static_cast<int>(this->_id), file_name, method_name);
+        }
+    #endif
+
 
         if (grad)
         {
             // this->_grad = ndpp_memory::mixScalarAlloc(_act_size, this->_stype, this->_data_dtype, 
             //                                           file_name, method_name);
-            this->_grad = ndpp_memory::mixScalarAllocPooled(_act_size, this->_stype, this->_data_dtype,
+            this->_grad = ndpp_memory::mixScalarAllocPooled(_act_size, this->_stype, this->_data_dtype, this->_id,
                                                             file_name, method_name);
 
             ndpp_memory::mixScalarCopy(grad, src_dtype, 

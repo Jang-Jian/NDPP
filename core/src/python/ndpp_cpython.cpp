@@ -2,6 +2,45 @@
 #include <boost/python/numpy.hpp>
 
 #include <include/ndpp/ndpp_python.hpp>
+#include <include/memory/MemoryPool.hpp>
+
+
+static inline std::string getPythonExceptionString()
+{
+    PyObject *ptype = nullptr;
+    PyObject *pvalue = nullptr;
+    PyObject *ptraceback = nullptr;
+
+    PyErr_Fetch(&ptype, &pvalue, &ptraceback);
+    PyErr_NormalizeException(&ptype, &pvalue, &ptraceback);
+
+    std::string error_message;
+
+    if (pvalue)
+    {
+        PyObject* pstr = PyObject_Str(pvalue);
+
+        if (pstr)
+        {
+            const char* str = PyUnicode_AsUTF8(pstr);
+
+            if (str)
+                error_message = str;
+
+            Py_DECREF(pstr);
+        }
+        else
+        {
+            PyErr_Clear();
+        }
+    }
+
+    Py_XDECREF(ptype);
+    Py_XDECREF(pvalue);
+    Py_XDECREF(ptraceback);
+
+    return error_message;
+}
 
 
 BOOST_PYTHON_MODULE(ndpp_cpython)
@@ -17,6 +56,49 @@ BOOST_PYTHON_MODULE(ndpp_cpython)
         scope().attr("__doc__") = "NDPP: Python wrapper for 'NUMERICAL DATA PIPELINE & PROCESSING'.";
         scope().attr("__version__") = ndpp::buildInfo();
 
+
+        /*ndpp::ndpp_memory::getHostMPool();
+        // Register cleanup callback.
+        // P.S Due to C++ static object, it's handled by C++, so we must manually release on Python.
+        if (Py_AtExit(ndpp::ndpp_memory::pyHostMPoolCleanUp) != 0)
+        {
+            throw std::runtime_error(
+                "(ndpp::ndpp_memory::pyHostMPoolCleanUp) Failed to register Python cleanup callback."
+            );
+        }
+    #ifdef CUDA
+        ndpp::ndpp_memory::getCuDeviceMPool();
+        ndpp::ndpp_memory::getCuPinnedMPool();
+        ndpp::ndpp_memory::getCuUnifiedMPool();
+        ndpp::ndpp_memory::getCuZeroCpyMPool();
+
+        // Register cleanup callback.
+        // P.S Due to C++ static object, it's handled by C++, so we must manually release on Python.
+        if (Py_AtExit(ndpp::ndpp_memory::pyCuDeviceMPoolCleanUp) != 0)
+        {
+            throw std::runtime_error(
+                "(pyCuDeviceMPoolCleanUp) Failed to register Python cleanup callback."
+            );
+        }
+        if (Py_AtExit(ndpp::ndpp_memory::pyCudaPinnedMemoryPoolCleanUp) != 0)
+        {
+            throw std::runtime_error(
+                "(ndpp::ndpp_memory::pyCudaPinnedMemoryPoolCleanUp) Failed to register Python cleanup callback."
+            );
+        }
+        if (Py_AtExit(ndpp::ndpp_memory::pyCuUnifiedMPoolCleanUp) != 0)
+        {
+            throw std::runtime_error(
+                "(ndpp::ndpp_memory::pyCuUnifiedMPoolCleanUp) Failed to register Python cleanup callback."
+            );
+        }
+        if (Py_AtExit(ndpp::ndpp_memory::pygetCuZeroCpyMPoolCleanUp) != 0)
+        {
+            throw std::runtime_error(
+                "(ndpp::ndpp_memory::pygetCuZeroCpyMPoolCleanUp) Failed to register Python cleanup callback."
+            );
+        }
+    #endif*/
 
         // Creating module name.
         // P.S Naming rule: _cc_{name}.
@@ -89,11 +171,27 @@ BOOST_PYTHON_MODULE(ndpp_cpython)
         enum_<ndpp::ndpp_python::PyOpPyTensor>(ndppCPythonModule(std::string("pyop_tensor")).c_str()); 
         scope().attr(ndppCPythonModule(std::string(ndpp::ndpp_python::_NoneStr)).c_str())     = ndpp::ndpp_python::None;
         scope().attr(ndppCPythonModule(std::string(ndpp::ndpp_python::_ReversedStr)).c_str()) = ndpp::ndpp_python::Reversed;
+
+        // Device class
+        class_<ndpp::ndpp_memory::Device>(ndppCPythonModule(std::string("device")).c_str(), init<optional<ndpp::ndpp_memory::DeviceType, int32_t>>())
+            .def(ndppCPythonModule(std::string("dtype")).c_str(), &ndpp::ndpp_memory::Device::dtype)
+            .def(ndppCPythonModule(std::string("index")).c_str(), &ndpp::ndpp_memory::Device::index);
         
         // ndpp::ndpp_python::PyTensor allocation.
-        def(ndppCPythonModule(std::string("zeros")).c_str(), &ndpp::ndpp_python::pyzeros);
-        def(ndppCPythonModule(std::string("ones")).c_str(),  &ndpp::ndpp_python::pyones);
-        def(ndppCPythonModule(std::string("full")).c_str(),  &ndpp::ndpp_python::pyfull);
+        def(ndppCPythonModule(std::string("zeros")).c_str(), &ndpp::ndpp_python::pyzeros, 
+                              (boost::python::arg("size"), boost::python::arg("scalar_t"),
+                               boost::python::arg("device") = ndpp::ndpp_memory::Device(),
+                               boost::python::arg("requires_grad") = false), 
+                              boost::python::return_value_policy<boost::python::manage_new_object>());
+        def(ndppCPythonModule(std::string("ones")).c_str(), &ndpp::ndpp_python::pyones,
+                              (boost::python::arg("size"), boost::python::arg("scalar_t"),
+                               boost::python::arg("device") = ndpp::ndpp_memory::Device(),
+                               boost::python::arg("requires_grad") = false),
+                              boost::python::return_value_policy<boost::python::manage_new_object>());
+        def(ndppCPythonModule(std::string("full")).c_str(), &ndpp::ndpp_python::pyfull,
+                              (boost::python::arg("fill_value"), boost::python::arg("size"), boost::python::arg("scalar_t"),
+                               boost::python::arg("device") = ndpp::ndpp_memory::Device(), boost::python::arg("requires_grad") = false),
+                              boost::python::return_value_policy<boost::python::manage_new_object>());
 
         // Algorithm: ndpp::ndpp_python::PyTensor sorting.
         def(ndppCPythonModule(std::string("sort")).c_str(),  &ndpp::ndpp_python::pySort);
@@ -121,6 +219,7 @@ BOOST_PYTHON_MODULE(ndpp_cpython)
             .def(ndppCPythonModule(std::string("device")).c_str(), &ndpp::ndpp_python::PyTensor::device)
             .def(ndppCPythonModule(std::string("status")).c_str(), &ndpp::ndpp_python::PyTensor::status)
             .def(ndppCPythonModule(std::string("destory")).c_str(), &ndpp::ndpp_python::PyTensor::destory)
+            .def(ndppCPythonModule(std::string("get_device_id")).c_str(), &ndpp::ndpp_python::PyTensor::getDeviceID)
             .def(ndppCPythonModule(std::string("requires_grad")).c_str(), &ndpp::ndpp_python::PyTensor::requiresGrad)
             .def(ndppCPythonModule(std::string("copy")).c_str(), &ndpp::ndpp_python::PyTensor::pycopy)
             .def(ndppCPythonModule(std::string("clone")).c_str(), &ndpp::ndpp_python::PyTensor::pyclone)
@@ -194,6 +293,7 @@ BOOST_PYTHON_MODULE(ndpp_cpython)
     }
     catch (const boost::python::error_already_set&)
     {
-        PyErr_Print(); 
+        ndpp::ndpp_log::logger("ndpp_cpython.cpp", "ndpp", ndpp::ndpp_log::RuntimeType::Error, 
+                               getPythonExceptionString() + ".", true);
     }
 }

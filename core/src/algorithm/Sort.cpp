@@ -180,7 +180,7 @@ Tensor sort(const Tensor &src, int64_t dim, const bool descending, const bool st
 {
     if (src.dim() == 0)
     {
-        return Tensor();
+        return Tensor(src);
     }
 
     Tensor _dst = src.clone(ndpp_memory::DeviceType::Host);

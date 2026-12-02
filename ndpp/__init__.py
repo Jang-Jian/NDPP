@@ -49,6 +49,10 @@ from _scalar_package import scalar
 scalar.__module__ = __name__
 
 
+from _device_package import device
+device.__module__ = __name__
+
+
 from _tensor_package import tensor, zeros, ones, full
 tensor.__module__ = __name__
 zeros.__module__  = __name__

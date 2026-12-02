@@ -71,7 +71,6 @@ boost::python::tuple PyTensor::pystrides() const
 }
 
 void PyTensor::pyfromtensor(const PyTensor &src,
-                            const ndpp_memory::DeviceType dst_dtype,
                             const ndpp_memory::DeviceStatus copy_status)
 {
     const IntArray _src_shape = src.sizes();
@@ -79,6 +78,7 @@ void PyTensor::pyfromtensor(const PyTensor &src,
 
     const ndpp_memory::ScalarType _src_stype = src.scalar();
     const ndpp_memory::DeviceType _src_dtype = src.device();
+    const int32_t _src_device_id = src.getDeviceID();
     void* _data_ptr = src.data();
     void* _grad_ptr = src.grad();
 
@@ -87,29 +87,30 @@ void PyTensor::pyfromtensor(const PyTensor &src,
     case ndpp_memory::DeviceStatus::Allocation:
         {
             Tensor::copy(_data_ptr, _grad_ptr, _src_shape, _src_stride, 
-                         _src_stype, _src_dtype, dst_dtype);
+                         _src_stype, _src_dtype, _src_dtype, _src_device_id);
         }
         break;
     
     case ndpp_memory::DeviceStatus::Reference:
         {
             Tensor::refer(_data_ptr, _grad_ptr, _src_shape, _src_stride, 
-                          _src_stype, _src_dtype);
+                          _src_stype, _src_dtype, _src_device_id);
         }
         break;
     }
 }
 
 void PyTensor::pyfromnumpy(const numpy::ndarray &src,
-                           const ndpp_memory::DeviceType src_dtype,
-                           const ndpp_memory::DeviceType dst_dtype,
-                           const ndpp_memory::DeviceStatus copy_status)
+                           const ndpp_memory::DeviceStatus copy_status,
+                           const ndpp_memory::Device &src_device)
 {
     // here has errors ... must be checked ...
     ndpp_memory::ScalarType _src_stype = ndpp_memory::cppStrToScalarType(getNumpyScalarTypeStr(src), true);
 
     const IntArray _src_shape = getNumpyShape(src);
     const IntArray _src_stride = getNumpyStrides(src);
+    const int32_t _src_device_id = src_device.index();
+    const ndpp_memory::DeviceType _src_dtype = src_device.dtype();
 
     void* _data_ptr = static_cast<void*>(src.get_data());
     
@@ -118,14 +119,14 @@ void PyTensor::pyfromnumpy(const numpy::ndarray &src,
     case ndpp_memory::DeviceStatus::Allocation:
         {
             Tensor::copy(_data_ptr, nullptr, _src_shape, _src_stride, 
-                         _src_stype, src_dtype, dst_dtype);
+                         _src_stype, _src_dtype, _src_dtype, _src_device_id);
         }
         break;
     
     case ndpp_memory::DeviceStatus::Reference:
         {
             Tensor::refer(_data_ptr, nullptr, _src_shape, _src_stride, 
-                          _src_stype, src_dtype);
+                          _src_stype, _src_dtype, _src_device_id);
         }
         break;
     }

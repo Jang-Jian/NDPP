@@ -1,7 +1,8 @@
 from _scalar_package import scalar
+from _device_package import device
 from _ctypes_package import scalar_type, device_type, device_status, float32, host
 from ndpp_cpython import _cc_tensor, _cc_none, _cc_reversed, \
-                         _cc_zeros, _cc_ones, _cc_full, _cc_sort
+                         _cc_zeros, _cc_ones, _cc_full
 
 
 class tensor(_cc_tensor):
@@ -77,7 +78,7 @@ class tensor(_cc_tensor):
         _cc_tensor._cc_idiv_tensor(self, b)
         return self
 
-    def dim(self) -> int:
+    def get_dim(self) -> int:
         """
         tensor.dim: Get the dimension.
 
@@ -86,7 +87,7 @@ class tensor(_cc_tensor):
         """
         return self._cc_dim()
     
-    def elements(self) -> int:
+    def get_elements(self) -> int:
         """
         tensor.elements: Get the element size on acutal use. \n
         P.S tensor.elements() isn't necessarily same as tensor.allocations().
@@ -96,7 +97,7 @@ class tensor(_cc_tensor):
         """
         return self._cc_elements()
     
-    def allocations(self) -> int:
+    def get_allocations(self) -> int:
         """
         tensor.allocations: Get the actual size on memory allocation. \n
         P.S allocations() isn't necessarily same as elements().
@@ -105,6 +106,15 @@ class tensor(_cc_tensor):
         :rtype: int.
         """
         return self._cc_allocations()
+    
+    def get_device_id(self) -> int:
+        """
+        tensor.get_device_id: Get device id.
+        
+        :return: self device id.
+        :rtype: int.
+        """
+        return self._cc_get_device_id()
 
     def requires_grad(self) -> bool:
         """
@@ -115,7 +125,7 @@ class tensor(_cc_tensor):
         """
         return self._cc_requires_grad()
     
-    def scalar(self) -> scalar_type:
+    def get_scalar(self) -> scalar_type:
         """
         tensor.scalar: Get the ndpp.scalar_type (data type).
 
@@ -124,7 +134,7 @@ class tensor(_cc_tensor):
         """
         return scalar_type(self._cc_scalar())
     
-    def device(self) -> device_type:
+    def get_device(self) -> device_type:
         """
         tensor.device: Get the ndpp.device_type (memory type).
 
@@ -133,7 +143,7 @@ class tensor(_cc_tensor):
         """
         return device_type(self._cc_device())
     
-    def status(self) -> device_status:
+    def get_status(self) -> device_status:
         """
         tensor.status: Get the ndpp.device_status (allocation status).
 
@@ -142,7 +152,7 @@ class tensor(_cc_tensor):
         """
         return device_status(self._cc_status())
 
-    def sizes(self) -> tuple:
+    def get_sizes(self) -> tuple:
         """
         tensor.sizes: Get the shape.
 
@@ -151,7 +161,7 @@ class tensor(_cc_tensor):
         """
         return self._cc_sizes()
     
-    def strides(self) -> tuple:
+    def get_strides(self) -> tuple:
         """
         tensor.strides: Get the strides.
 
@@ -166,7 +176,7 @@ class tensor(_cc_tensor):
         """
         self._cc_destory()
 
-    def grad(self) -> "tensor":
+    def get_grad(self) -> "tensor":
         """
         tensor.grad: Direct access to the underlying contiguous storage (grad). \n
 
@@ -210,7 +220,6 @@ class tensor(_cc_tensor):
         self._cc_migrate(src)
 
     def from_tensor(self, src: "tensor",
-                          dst_dtype: device_type,
                           copy_status: device_status):
         """
         tensor.from_tensor: Copy data from ndpp.tensor. \n
@@ -218,34 +227,28 @@ class tensor(_cc_tensor):
         
         :param src: The source of ndpp.tensor.
         :type src: ndpp.tensor.
-        :param dst_dtype: Destination of device type.
-        :type dst_dtype: ndpp.device_type.
         :param copy_status: Copied status for this work.
         :type copy_status: ndpp.device_status
         """
-        self._cc_from_tensor(src, dst_dtype, copy_status)
+        self._cc_from_tensor(src, copy_status)
 
     def from_numpy(self, src: "numpy.ndarray",
-                         src_dtype: device_type,
-                         dst_dtype: device_type,
-                         copy_status: device_status):
+                         copy_status: device_status, device_t: device = device()):
         """
         tensor.from_python: Copy data from numpy.ndarray. \n
         P.S If the copy_status is ndpp.reference, the dst_dtype doesn't work.
         
         :param src: Source of numpy.ndarray
         :type src: numpy.ndarray.
-        :param src_dtype: Source(src) of device type.
-        :type src_dtype: ndpp.device_type.
-        :param dst_dtype: Destination of device type.
-        :type dst_dtype: ndpp.device_type.
+        :param device_t: Source of device type & index (default: ndpp.device()).
+        :type device_t: ndpp.device_type.
         :param copy_status: Copied status for this work.
         :type copy_status: ndpp.device_status.
         """
-        self._cc_from_numpy(src, src_dtype, dst_dtype, copy_status)
+        self._cc_from_numpy(src, copy_status, device_t)
 
 
-def zeros(size: tuple, scalar_t: scalar_type = float32, device_t: device_type = host, requires_grad: bool = False) -> tensor:
+def zeros(size: tuple, scalar_t: scalar_type = float32, device_t: device = device(), requires_grad: bool = False) -> tensor:
     """
     zeros: Returns a tensor filled with the scalar value 0, with the shape defined by the variable argument.
     
@@ -253,8 +256,8 @@ def zeros(size: tuple, scalar_t: scalar_type = float32, device_t: device_type = 
     :type size: tuple.
     :param scalar_t: Destination of scalar type (default: ndpp.float32).
     :type scalar_t: ndpp.scalar_type.
-    :param device_t: Destination of device type (default: ndpp.host).
-    :type device_t: ndpp.device_type.
+    :param device_t: Destination of device type & index (default: ndpp.device()).
+    :type device_t: ndpp.device.
     :param requires_grad: Requires gradient (default: False).
     :type requires_grad: bool.
     :return: The new tensor.
@@ -263,7 +266,7 @@ def zeros(size: tuple, scalar_t: scalar_type = float32, device_t: device_type = 
     return tensor._cc2py(_cc_zeros(size, scalar_t, device_t, requires_grad))
 
 
-def ones(size: tuple, scalar_t: scalar_type = float32, device_t: device_type = host, requires_grad: bool = False) -> tensor:
+def ones(size: tuple, scalar_t: scalar_type = float32, device_t: device = device(), requires_grad: bool = False) -> tensor:
     """
     onces:  Returns a tensor filled with the scalar value 1, with the shape defined by the variable argument.
     
@@ -271,8 +274,8 @@ def ones(size: tuple, scalar_t: scalar_type = float32, device_t: device_type = h
     :type size: tuple.
     :param scalar_t: Destination of scalar type (default: ndpp.float32).
     :type scalar_t: ndpp.scalar_type.
-    :param device_t: Destination of device type (default: ndpp.host).
-    :type device_t: ndpp.device_type.
+    :param device_t: Destination of device type & index (default: ndpp.device()).
+    :type device_t: ndpp.device.
     :param requires_grad: Requires gradient (default: False).
     :type requires_grad: bool.
     :return: The new tensor.
@@ -282,7 +285,7 @@ def ones(size: tuple, scalar_t: scalar_type = float32, device_t: device_type = h
 
 
 def full(fill_value: "numbers.Number", size: tuple, scalar_t: scalar_type = float32, 
-         device_t: device_type = host, requires_grad: bool = False) -> tensor:
+         device_t: device = device(), requires_grad: bool = False) -> tensor:
     """
     full: Returns a tensor filled with the scalar value 1, with the shape defined by the variable argument.
     
@@ -292,8 +295,8 @@ def full(fill_value: "numbers.Number", size: tuple, scalar_t: scalar_type = floa
     :type size: tuple.
     :param scalar_t: Destination of scalar type (default: ndpp.float32).
     :type scalar_t: ndpp.scalar_type.
-    :param device_t: Destination of device type (default: ndpp.host).
-    :type device_t: ndpp.device_type.
+    :param device_t: Destination of device type & index (default: ndpp.device()).
+    :type device_t: ndpp.device.
     :param requires_grad: Requires gradient (default: False).
     :type requires_grad: bool.
     :return: The new tensor.

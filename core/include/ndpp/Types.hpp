@@ -44,4 +44,7 @@ constexpr const auto Debug = ndpp_log::RuntimeType::Debug;
 constexpr const auto End   = ndpp_log::RuntimeType::End;
 
 
+using Device = ndpp_memory::Device;
+
+
 }; // namespace ndpp

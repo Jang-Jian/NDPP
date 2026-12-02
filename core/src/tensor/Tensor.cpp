@@ -85,7 +85,7 @@ Tensor Tensor::select(int64_t row_index) const
     //ndpp::ndpp_memory::DeviceStatus dstatus = ndpp::ndpp_memory::DeviceStatus::Reference;
 
     Tensor dst;
-    dst.refer(_return_data, _return_grad, _return_shape, _return_strides, data_stype, data_dtype);
+    dst.refer(_return_data, _return_grad, _return_shape, _return_strides, data_stype, data_dtype, DeviceID());
     //dst.migrate((void**)&_return_data, _return_shape, _return_strides,
     //            data_stype, data_dtype, dstatus);
 

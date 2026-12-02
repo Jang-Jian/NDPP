@@ -40,7 +40,8 @@ public:
 
 protected:
     void DeviceAlloc(const IntArray &shape, const IntArray &strides,
-                     const ndpp_memory::ScalarType stype, const ndpp_memory::DeviceType dtype, const bool requires_grad,
+                     const ndpp_memory::ScalarType stype, const ndpp_memory::DeviceType &dtype, 
+                     const int16_t id, const bool requires_grad,
                      const string &file_name, const string &method_name);
 
     void DeviceReset();
@@ -48,25 +49,26 @@ protected:
     void DeviceDeAlloc(const string &file_name, const string &method_name);
 
     void DeviceRefer(void *data, void *grad, const IntArray &shape, const IntArray &strides, 
-                     const ndpp_memory::ScalarType stype, const ndpp_memory::DeviceType dtype,
+                     const ndpp_memory::ScalarType stype, const ndpp_memory::DeviceType dtype, const int16_t id,
                      const string &file_name, const string &method_name);
 
     inline void DeviceMigrate(TensorDevice &src, const string &file_name, const string &method_name);
 
     void DeviceMigrate(void **data, void **grad, Integer **shape, Integer **strides, size_t &dim,
                        ndpp_memory::ScalarType &stype, ndpp_memory::DeviceType &data_dtype, ndpp_memory::DeviceType &info_dtype, 
-                       ndpp_memory::DeviceStatus &dstatus, bool &requires_grad, const string &file_name, const string &method_name);
+                       ndpp_memory::DeviceStatus &dstatus, int16_t &id, bool &requires_grad, const string &file_name, const string &method_name);
 
     void DeviceCopy(const void *data, const void *grad, const ndpp_memory::ScalarType src_stype, 
                     const ndpp_memory::DeviceType src_dtype, 
                     const ndpp_memory::DeviceType dst_dtype, 
-                    const IntArray &shape, const IntArray &strides, 
+                    const IntArray &shape, const IntArray &strides, const int16_t id,
                     const string &file_name, const string &method_name);
 
     inline void* DeviceDataPtr() const;
     inline void* DeviceGradPtr() const;
     inline bool RequiresGrad() const;
     inline size_t DeviceDim() const;
+    inline int16_t DeviceID() const;
     inline IntArray DeviceShape() const;
     inline IntArray DeviceStrides() const;
     inline ndpp_memory::ScalarType DeviceSca() const;
@@ -80,6 +82,7 @@ private:
     Integer *_strides = nullptr;
     size_t _dim = 0;
     bool _requires_grad = false;
+    int16_t _id = -1;
 
     ndpp_memory::ScalarType _stype = ndpp_memory::ScalarType::UInt8;
     ndpp_memory::DeviceType _data_dtype = ndpp_memory::DeviceType::Host;
@@ -89,8 +92,9 @@ private:
 
 inline void TensorDevice::DeviceMigrate(TensorDevice &src, const string &file_name, const string &method_name)
 {
-    DeviceMigrate((void**)&src._data, (void**)&src._grad, (Integer**)&src._shape, (Integer**)&src._strides, src._dim,
-                  src._stype, src._data_dtype, src._info_dtype, src._dstatus, src._requires_grad, file_name, method_name);
+    DeviceMigrate((void**)&src._data, (void**)&src._grad, (Integer**)&src._shape, (Integer**)&src._strides, 
+                  src._dim, src._stype, src._data_dtype, src._info_dtype, src._dstatus, src._id, 
+                  src._requires_grad, file_name, method_name);
 }
 
 inline void* TensorDevice::DeviceDataPtr() const
@@ -111,6 +115,11 @@ inline bool TensorDevice::RequiresGrad() const
 inline size_t TensorDevice::DeviceDim() const
 { 
     return this->_dim;
+}
+
+inline int16_t TensorDevice::DeviceID() const
+{
+    return this->_id;
 }
 
 inline IntArray TensorDevice::DeviceShape() const
