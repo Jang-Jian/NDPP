@@ -183,8 +183,7 @@ Tensor sort(const Tensor &src, int64_t dim, const bool descending, const bool st
         return Tensor(src);
     }
 
-    Tensor _dst = src.clone(ndpp_memory::DeviceType::Host);
-
+    Tensor _dst = src.to(src.scalar(), ndpp_memory::DeviceType::Host);
     int64_t _self_dim = static_cast<int64_t>(_dst.dim());
     IntArray _shape = _dst.sizes();
     
@@ -293,12 +292,12 @@ Tensor sort(const Tensor &src, int64_t dim, const bool descending, const bool st
             break;
     }
 
-    if (src.device() == ndpp_memory::DeviceType::Host)
+    if (src.device() != ndpp_memory::DeviceType::Host)
     {
-        return _dst;
+        return _dst.to(src.scalar(), src.device());
     }
 
-    return _dst.clone(src.device()); 
+    return _dst; 
 }
 
 };

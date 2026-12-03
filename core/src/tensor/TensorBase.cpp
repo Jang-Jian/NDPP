@@ -54,7 +54,7 @@ TensorDevice::TensorDevice(const TensorDevice &src)
     switch (src.DeviceSt())
     {
     case ndpp_memory::DeviceStatus::Allocation:
-        DeviceCopy(src._data, src._grad, src._stype, src._data_dtype, src._data_dtype, 
+        DeviceCopy(src._data, src._grad, src._stype, src._data_dtype,
                    src.DeviceShape(), src.DeviceStrides(), src._id, 
                    "TensorDevice.cpp", "TensorDevice::TensorDevice(const TensorDevice&)");
         break;
@@ -384,8 +384,7 @@ void TensorDevice::DeviceMigrate(void **data, void **grad, Integer **shape, Inte
 }
 
 void TensorDevice::DeviceCopy(const void *data, const void *grad, const ndpp_memory::ScalarType src_stype, 
-                              const ndpp_memory::DeviceType src_dtype, 
-                              const ndpp_memory::DeviceType dst_dtype, 
+                              const ndpp_memory::DeviceType src_dtype,
                               const IntArray &shape, const IntArray &strides, const int16_t id,
                               const string &file_name, const string &method_name)
 {
@@ -436,7 +435,7 @@ void TensorDevice::DeviceCopy(const void *data, const void *grad, const ndpp_mem
         this->_id = id;
         this->_dim = shape_dim;
         this->_stype = src_stype; 
-        this->_data_dtype = dst_dtype;
+        this->_data_dtype = src_dtype;
         this->_info_dtype = getInfoTyByDataTy(this->_data_dtype);
         this->_dstatus = ndpp_memory::DeviceStatus::Allocation;
         
@@ -478,14 +477,14 @@ void TensorDevice::DeviceCopy(const void *data, const void *grad, const ndpp_mem
             this->_grad = ndpp_memory::mixScalarAllocPooled(_act_size, this->_stype, this->_data_dtype, this->_id,
                                                             file_name, method_name);
 
-            ndpp_memory::mixScalarCopy(grad, src_dtype, 
+            ndpp_memory::mixScalarCopy(grad, this->_data_dtype, 
                                        this->_grad, this->_data_dtype, this->_stype, _act_size,
                                        file_name, method_name);
 
             this->_requires_grad = true;
         }
 
-        ndpp_memory::mixScalarCopy(data, src_dtype, 
+        ndpp_memory::mixScalarCopy(data, this->_data_dtype, 
                                    this->_data, this->_data_dtype, this->_stype, _act_size,
                                    file_name, method_name);
 

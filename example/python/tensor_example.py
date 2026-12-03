@@ -81,7 +81,7 @@ if __name__ == "__main__":
     print(c.get_status())
 
 
-    c_copy = c.clone(ndpp.host)
+    c_copy = c.clone()
     print(c_copy.get_sizes())
     print(c_copy.get_strides())
     print(c_copy.get_status())

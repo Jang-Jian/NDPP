@@ -95,9 +95,9 @@ public:
     // Get the strides.
     boost::python::tuple pystrides() const;
 
-    inline void pycopy(const PyTensor &src, const ndpp_memory::DeviceType dtype);
+    inline void pycopy(const PyTensor &src);
 
-    inline PyTensor pyclone(const ndpp_memory::DeviceType dtype) const;
+    inline PyTensor pyclone() const;
 
     inline PyTensor pyto(const ndpp_memory::ScalarType stype, const ndpp_memory::DeviceType dtype) const;
 
@@ -331,14 +331,14 @@ inline PyTensor operator/(const PyTensor &a, const PyTensor &b)
     return PyTensor(std::move(operator/(static_cast<const Tensor&>(a), static_cast<const Tensor&>(b))));
 }
 
-inline void PyTensor::pycopy(const PyTensor &src, const ndpp_memory::DeviceType dtype)
+inline void PyTensor::pycopy(const PyTensor &src)
 {
-    copy(src, dtype);
+    copy(src);
 }
 
-inline PyTensor PyTensor::pyclone(const ndpp_memory::DeviceType dtype) const
+inline PyTensor PyTensor::pyclone() const
 {
-    Tensor _dst = clone(dtype);
+    Tensor _dst = clone();
     return PyTensor(std::move(_dst));
 }
 

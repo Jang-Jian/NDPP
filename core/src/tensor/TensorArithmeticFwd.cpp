@@ -464,8 +464,9 @@ void arithmeticForward(const Tensor &a, const Tensor &b, Tensor &c,
                     
                     case ndpp_memory::DeviceType::CudaDevice:
                         {
-                            Tensor _b;
-                            _b.copy(b, ndpp_memory::DeviceType::Host);
+                            //Tensor _b;
+                            //_b.copy(b, ndpp_memory::DeviceType::Host);
+                            Tensor _b = b.to(b_stype, ndpp_memory::DeviceType::Host);
 
                             cpuArithForwardKernel(a.data(), _b.data(), c.data(), a_stype, b_stype,
                                                   a_allocated_shape.data(), a_acutal_shape.data(), a_strides.data(), a_dim, a_total,
@@ -485,8 +486,9 @@ void arithmeticForward(const Tensor &a, const Tensor &b, Tensor &c,
                     case ndpp_memory::DeviceType::CudaUnified:
                     case ndpp_memory::DeviceType::CudaPinned:                  
                         {
-                            Tensor _b;
-                            _b.copy(b, ndpp_memory::DeviceType::CudaDevice);
+                            //Tensor _b;
+                            //_b.copy(b, ndpp_memory::DeviceType::CudaDevice);
+                            Tensor _b = b.to(b_stype, ndpp_memory::DeviceType::CudaDevice);
                             
                             const Integer *a_allocated_shape_dev = static_cast<const Integer*>(ndpp_memory::ndpp_cuda::cudaHostGetGpuPointer(a_allocated_shape.data(), 
                                                                                              "TensorArithmeticFwd.cpp", operator_name));

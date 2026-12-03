@@ -59,8 +59,7 @@ protected:
                        ndpp_memory::DeviceStatus &dstatus, int16_t &id, bool &requires_grad, const string &file_name, const string &method_name);
 
     void DeviceCopy(const void *data, const void *grad, const ndpp_memory::ScalarType src_stype, 
-                    const ndpp_memory::DeviceType src_dtype, 
-                    const ndpp_memory::DeviceType dst_dtype, 
+                    const ndpp_memory::DeviceType src_dtype,
                     const IntArray &shape, const IntArray &strides, const int16_t id,
                     const string &file_name, const string &method_name);
 

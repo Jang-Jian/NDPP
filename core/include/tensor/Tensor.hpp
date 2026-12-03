@@ -162,19 +162,17 @@ public:
     // Get device id.
     inline int32_t getDeviceID() const;
 
-    // Copy other Tensor to itself via ndpp_memory::DeviceType.
-    inline void copy(const Tensor &src, const ndpp_memory::DeviceType dtype);
+    // Copy other Tensor to itself.
+    inline void copy(const Tensor &src);
 
-    // Copy other Pointer to itself via ndpp_memory::DeviceType.
+    // Copy other Pointer to itself.
     // P.S Used for memory addresses which have device id.
     inline void copy(void *data, void *grad, const IntArray &shape, const IntArray &strides, 
-                     const ndpp_memory::ScalarType stype, 
-                     const ndpp_memory::DeviceType data_dtype,
-                     const ndpp_memory::DeviceType dst_dtype,
+                     const ndpp_memory::ScalarType stype,const ndpp_memory::DeviceType dtype,
                      const int32_t id);
 
-    // Clone itself to new Tensor via ndpp_memory::DeviceType.
-    inline Tensor clone(const ndpp_memory::DeviceType dtype) const;
+    // Clone itself to new Tensor.
+    inline Tensor clone() const;
 
     // Slicing the input tensor along the selected dimension at the given index.
     // Reference:
@@ -244,7 +242,7 @@ inline Tensor& Tensor::operator=(const Tensor &src)
 {
     if (this != &src)
     {
-        copy(src, src.device());
+        copy(src);
     }
 
     return *this;
@@ -757,31 +755,28 @@ inline int32_t Tensor::getDeviceID() const
     return static_cast<int32_t>(DeviceID());
 }
 
-inline void Tensor::copy(const Tensor &src, const ndpp_memory::DeviceType dtype)
+inline void Tensor::copy(const Tensor &src)
 {
     if (this != &src)
     {
-        DeviceCopy(src.data(), src.grad(), src.scalar(), src.device(), dtype, 
+        DeviceCopy(src.data(), src.grad(), src.scalar(), src.device(), 
                    src.sizes(), src.strides(), src.getDeviceID(), 
                    "Tensor.hpp", "Tensor::copy(const Tensor&, const ndpp_memory::DeviceType)");   
     }
 }
 
 inline void Tensor::copy(void *data, void *grad, const IntArray &shape, const IntArray &strides, 
-                         const ndpp_memory::ScalarType stype, 
-                         const ndpp_memory::DeviceType data_dtype,
-                         const ndpp_memory::DeviceType dst_dtype,
+                         const ndpp_memory::ScalarType stype, const ndpp_memory::DeviceType dtype,
                          const int32_t id)
 {
-    DeviceCopy(data, grad, stype, data_dtype, dst_dtype, shape, strides, static_cast<int16_t>(id), 
-               "Tensor.hpp", 
-               "Tensor::copy(void*, const IntArray&, const IntArray&, const ndpp_memory::ScalarType, const ndpp_memory::DeviceType, const ndpp_memory::DeviceType)");   
+    DeviceCopy(data, grad, stype, dtype, shape, strides, static_cast<int16_t>(id), 
+               "Tensor.hpp", "Tensor::copy(void*, const IntArray&, const IntArray&, const ndpp_memory::ScalarType, const ndpp_memory::DeviceType, const ndpp_memory::DeviceType)");   
 }
 
-inline Tensor Tensor::clone(const ndpp_memory::DeviceType dtype) const
+inline Tensor Tensor::clone() const
 {
     Tensor _dst;
-    _dst.copy(*this, dtype);
+    _dst.copy(*this);
     return _dst;
 }
 

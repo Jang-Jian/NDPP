@@ -87,7 +87,7 @@ void PyTensor::pyfromtensor(const PyTensor &src,
     case ndpp_memory::DeviceStatus::Allocation:
         {
             Tensor::copy(_data_ptr, _grad_ptr, _src_shape, _src_stride, 
-                         _src_stype, _src_dtype, _src_dtype, _src_device_id);
+                         _src_stype, _src_dtype, _src_device_id);
         }
         break;
     
@@ -119,7 +119,7 @@ void PyTensor::pyfromnumpy(const numpy::ndarray &src,
     case ndpp_memory::DeviceStatus::Allocation:
         {
             Tensor::copy(_data_ptr, nullptr, _src_shape, _src_stride, 
-                         _src_stype, _src_dtype, _src_dtype, _src_device_id);
+                         _src_stype, _src_dtype, _src_device_id);
         }
         break;
     

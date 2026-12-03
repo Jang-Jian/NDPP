@@ -185,16 +185,23 @@ class tensor(_cc_tensor):
         """
         return tensor._cc2py(self._cc_grad())
     
-    def clone(self, dtype: device_type) -> "tensor":
+    def clone(self) -> "tensor":
         """
-        tensor.clone: Clone itself to new Tensor via ndpp.device_type.
+        tensor.clone: Clone itself to new Tensor.
 
-        :param dtype: Destination of device type.
-        :type dtype: ndpp.device_type.
         :return: The new tensor.
         :rtype: ndpp.tensor.
         """
-        return tensor._cc2py(self._cc_clone(dtype))
+        return tensor._cc2py(self._cc_clone())
+    
+    def copy(self, src: "tensor"):
+        """
+        tensor.copy: Copy other Tensor to itself.
+
+        :param src: Source of ndpp.Tensor.
+        :type src: ndpp.tensor.
+        """
+        self._cc_copy(src)
     
     def to(self, stype: scalar_type, dtype: device_type) -> "tensor":
         """
